@@ -20,7 +20,7 @@ function region(text, name) {
 }
 
 test('manifest, compatibility data and declarations target DSH 0.4.0-rc.1', async () => {
-  assert.equal(pkg.version, '0.2.1-roy.20');
+  assert.equal(pkg.version, '0.2.1-roy.21');
   assert.equal(pkg.engines.dsh, '^0.4.0-rc.1');
   for (const [name, range] of Object.entries(pkg.peerDependencies)) {
     if (name.startsWith('@deepseek-ai/dsh')) assert.equal(range, '^0.4.0-rc.1', name);
@@ -34,14 +34,14 @@ test('manifest, compatibility data and declarations target DSH 0.4.0-rc.1', asyn
   assert.equal(compatibility.dshPluginApi.version, '0.4.0-rc.1');
   assert.deepEqual(compatibility.dshPluginApi.versions, ['0.4.0-rc.1']);
   assert.match(host, /const SUPPORTED_DSH_PLUGIN_API_VERSION = "0\.4\.0-rc\.1";/);
-  assert.match(host, /const CODEX_CONNECT_VERSION = "0\.2\.1-roy\.20";/);
+  assert.ok(host.includes(`const CODEX_CONNECT_VERSION = "${pkg.version}";`));
   const bin = await read('lib/bin.js');
-  assert.match(bin, /const CODEX_CONNECT_VERSION = "0\.2\.1-roy\.20";/);
+  assert.ok(bin.includes(`const CODEX_CONNECT_VERSION = "${pkg.version}";`));
   assert.match(bin, /const SUPPORTED_DSH_PLUGIN_API_VERSIONS = \["0\.4\.0-rc\.1"\];/);
   const dts = await read('lib/index.d.ts');
   assert.match(dts, /declare module '@deepseek-ai\/dsh-llm\/types' \{/);
   assert.doesNotMatch(dts, /declare module '@deepseek-ai\/dsh-llm' \{/);
-  assert.match(await read('README.md'), /0\.2\.1-roy\.20/);
+  assert.ok((await read('README.md')).startsWith(`# DSH-Codex Connect — ${pkg.version}`));
 });
 
 test('Reserve fallback uses agent/request-finish, gates on failure/config/mode and retries the same turn once', async () => {
@@ -121,7 +121,7 @@ test('Reserve fallback uses agent/request-finish, gates on failure/config/mode a
 
 // Exercise apply() of the generated browser bundle with a recording slot
 // registry. The UI itself is covered by the React/jsdom suites.
-test('client registers settings.section (not removed settings.plugins.tab) and keeps settings.models.footer', () => {
+test('Connect registers only the plugin editor, never an editor on the global Models page', () => {
   let loaded;
   const sandbox = {
     window: { __ModuleLoader__: { load(definition) { loaded = definition; } } },
@@ -181,9 +181,8 @@ test('client registers settings.section (not removed settings.plugins.tab) and k
 
   const first = applied(true);
   const names = first.registrations.map(entry => entry.definition.name);
-  assert.ok(names.includes('settings.section'));
-  assert.ok(!names.includes('settings.plugins.tab'));
-  assert.ok(names.includes('settings.models.footer'));
+  assert.deepEqual(names.filter(name => name.startsWith('settings.')), ['settings.section']);
+  assert.doesNotMatch(client, /settings\.models\.footer|dsh-codex-connect-roy-account|ConnectFooter|OpenAICodexModelsCard/);
   assert.equal(first.injected.filter(name => name === 'settings.section').length, 1);
   const section = first.registrations.find(entry => entry.definition.name === 'settings.section').definition;
   assert.equal(section.id, 'dsh-codex-connect-roy');
@@ -194,15 +193,16 @@ test('client registers settings.section (not removed settings.plugins.tab) and k
   assert.equal(typeof sectionProps.t, 'function');
   assert.ok(sectionProps.configScope);
   assert.ok(sectionProps.account);
-  const footer = first.registrations.find(entry => entry.definition.name === 'settings.models.footer').definition;
-  assert.equal(footer.id, 'dsh-codex-connect-roy-account');
-  assert.deepEqual(first.injected, ['settings.section', 'settings.models.footer', 'tool.call.toolview', 'conversation.chat.turnTail', 'conversation.input.right', 'conversation.input.right']);
+  assert.equal(first.registrations.find(entry => entry.definition.name === 'settings.section').component.name, 'OpenAICodexPluginCard');
+  assert.deepEqual(first.injected, ['settings.section', 'tool.call.toolview', 'conversation.chat.turnTail', 'conversation.input.right', 'conversation.input.right']);
+  assert.deepEqual(first.registrations.filter(entry => entry.definition.name === 'conversation.input.right').map(entry => entry.definition.id),
+    ['openai-codex-fast-mode', 'openai-codex-quota']);
 
   // Without the shared section factory the registration stays dormant rather
   // than registering against a slot declared by another surface.
   const absent = applied(false);
-  assert.ok(!absent.registrations.some(entry => entry.definition.name === 'settings.section'));
-  assert.ok(absent.registrations.some(entry => entry.definition.name === 'settings.models.footer'));
+  assert.ok(!absent.registrations.some(entry => entry.definition.name.startsWith('settings.')));
+  assert.ok(!absent.injected.includes('settings.models.footer'));
 });
 
 test('search route selection supports the rc.1 volatile config and preserves later committed choices', () => {

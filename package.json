@@ -3,7 +3,7 @@
   "displayName": "DSH-Codex Connect",
   "private": true,
   "description": "Switch between ChatGPT and OpenAI API models in one DSH-Codex Connect catalog.",
-  "version": "0.2.1-roy.20",
+  "version": "0.2.1-roy.21",
   "author": "Frank Song",
   "contributors": [
     "Yan-Zero (original dsh-codex author)"

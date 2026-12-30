@@ -580,9 +580,7 @@ function selectOpenAICodexSearchRoute(web, provider) {
 	host = host.replace(profilePattern, (match, head, gap, pixel, gap2, legacy) => `${head}${gap}requestImageBudgetCount: 20,\n${gap}maxImageBytes: OPENAI_CODEX_REQUEST_IMAGE_MAX_BYTES,\n${gap}maxRequestImages: 50,\n${gap}imageOffloadCountQuantum: 10,\n${gap}${pixel}${gap2}${legacy}`);
 }
 
-// Plugin settings moved from the removed settings.plugins.tab slot to the
-// shared settings.section factory (Settings and Plugins pages). Keep the
-// existing settings.models.footer card registration untouched.
+// The shared Settings/Plugins section is the sole Connect editor.
 {
 	const settingsStartMarker = 'ctx.effect(() => ctx.configForms.whileServed([OPENAI_CODEX_SETTINGS_NAMESPACE], () => {';
 	const settingsStart = client.indexOf(settingsStartMarker);

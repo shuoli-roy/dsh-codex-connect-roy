@@ -1,4 +1,4 @@
-# DSH-Codex Connect — 0.2.1-roy.20
+# DSH-Codex Connect — 0.2.1-roy.21
 
 An independently maintained local plugin providing the `openai-codex` model connection through ChatGPT OAuth. The visible name is **DSH-Codex Connect**; the package name is `dsh-codex-connect-roy`. This is a modified branch, not an official DSH or OpenAI component. Original licenses and attribution remain in `LICENSE` and `NOTICE`.
 
@@ -14,7 +14,9 @@ A native ChatGPT compaction may retain user inputs plus an encrypted summary, no
 
 ## One connection and one Models tab
 
-Open **Settings > DSH-Codex Connect > Account & quota** (the same page is reachable from the Plugins page entry for this bundle) on the local Desktop or authenticated loopback browser. Choose **ChatGPT subscription** or **OpenAI API**. This changes the active catalog for Connect, not Relay. When using the API, save the key here, then go to **Models**. In either mode choose **Fetch models**, check the models you want and save. Choose a model and effort in the conversation under **DSH-Codex Connect**. API calls are billed separately. The network and capability settings are for ChatGPT, not the API connection.
+Starting with roy.21, **Settings → Models** no longer includes a duplicate Connect editor. With UI Enhancement, open **Settings → Plugin settings → DSH-Codex Connect**. Standalone, use **Settings → DSH-Codex Connect**. The same editor remains accessible from the bundle's Plugins page.
+
+Open **Account & quota** on the local Desktop or authenticated loopback browser. Choose **ChatGPT subscription** or **OpenAI API**. This changes the active catalog for Connect, not Relay. When using the API, save the key here, then go to Connect's own **Models** tab. In either mode choose **Fetch models**, check the models you want and save. Choose a model and effort in the conversation under **DSH-Codex Connect**. API calls are billed separately. The network and capability settings are for ChatGPT, not the API connection.
 
 Your existing mode is retained. On first use without a stored mode, Connect defaults to ChatGPT until you explicitly switch. Existing API keys and model selections are retained. Re-select a model after switching or upgrading an old API session. The legacy provider is no longer registered. API choices show an API suffix and use `api.` internally to prevent an old subscription choice from silently authorizing a paid API call. The prefix is never sent to OpenAI. Switching does not write a default, log out, revoke keys or change running calls. The selected mode persists, even with no API key. A missing or deselected API model does not fall back to ChatGPT. Finish active work before switching.
 
@@ -32,7 +34,7 @@ Settings use the current redacted DSH settings description rather than a stale u
 
 ## Model discovery and selection (ChatGPT)
 
-Open **Settings > DSH-Codex Connect > Models** (also available from the Plugins page) and use **Fetch models** to retrieve the account's current upstream model catalog.
+In Connect's **Models** tab, use **Fetch models** to retrieve the account's current upstream model catalog.
 
 An explicit refresh first queries the official npm registry for the current Codex client version, then calls the authenticated upstream model endpoint with that protocol version. It does not install or execute a local Codex CLI. New valid model IDs are not restricted to a bundled allowlist. Upstream names and supported metadata are retained; missing context limits are labelled as conservative local estimates rather than invented upstream capacities.
 
@@ -56,17 +58,17 @@ The public model catalog contains only bundled capacities. Account-specific mode
 - Credentials remain in their existing store. The npm metadata request does not receive the account token; the optional API model-list request receives only the API key and calls only the official OpenAI endpoint.
 - Disabling the bundle removes the `openai-codex` provider without deleting credentials, generated images or session history.
 
-Plugin Manager descriptions are available in English and Chinese. With the optional UI Enhancement settings hub, open **Settings → Plugin settings → DSH-Codex Connect**. Standalone, use **Settings → DSH-Codex Connect**. Connect's own settings registration is unchanged.
+Plugin Manager descriptions are available in English and Chinese.
 
 ## Installation and upgrade
 
-Install the matching `dsh-codex-connect-roy-0.2.1-roy.20.tgz` through **Plugins > Add plugin** or DSH Plugin Manager. Use a stable Windows-local archive and retain the archive currently referenced by the profile. Update the same bundle; do not enable the old `dsh-codex-connect` package alongside it because both register the same provider.
+Use **Plugins > Add plugin** with the pinned Git address from the private release or the matching `dsh-codex-connect-roy-0.2.1-roy.21.tgz`. For local installations keep the archive at a stable Windows path. Update the same bundle; do not enable the old `dsh-codex-connect` package alongside it because both register the same provider.
 
 Do not edit profile manifests or patches, manually delete installed modules, sign out or remove credentials to upgrade. Follow the manager's `application`, `warnings` and `nextStep`. If a fresh module generation requires restart, wait until active requests, tools and background tasks have finished. A saved package version or unchanged slot ID alone is not proof that an already-open browser is running the new code.
 
 ## Compatibility and development
 
-The supported DSH range is declared by `package.json#engines.dsh`: `^0.4.0-rc.1`. This release targets DSH Desktop 0.4.0-rc.1 (Electron Node 24.22.3). It migrates the reserve fallback recovery to `agent/request-finish`, registers the settings page through the current `settings.section` factory while retaining the Models footer card, gates plugin HTTP routes with the WebServer's admitted owner Peer, selects the optional standalone search provider through the current volatile `web.config.searchProvider` route, and drops the obsolete `./invariant` companion export now that DSH removed its invariants service. Historical entries in `compatibility.json` describe previous build targets and do not prove future compatibility.
+The supported DSH range is declared by `package.json#engines.dsh`: `^0.4.0-rc.1`. Connect registers its editor through `settings.section` only. The existing reserve fallback, owner authorization, search integration and model selection are unchanged from roy.20. Historical entries in `compatibility.json` describe previous build targets and do not prove future compatibility.
 
 The supplied branch preserves the installed roy.10 distribution and applies scoped, editable model-catalog integrations. It is not a claim that the complete original TypeScript repository or its historical lint/browser test environment is included. The catalog regression tests use mock requests and do not read real account tokens, call the authenticated upstream service or overwrite user settings. Preserve the original bundled files and the new maintenance scripts when changing these integrations.
 

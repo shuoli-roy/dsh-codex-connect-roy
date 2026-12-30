@@ -77,19 +77,23 @@ import { openaiCodexProvider }`);
   const modelPanel = client.slice(client.lastIndexOf('/* @__PURE__ */',client.indexOf('id: `${panelPrefix}-models`')),client.lastIndexOf('/* @__PURE__ */',client.indexOf('id: `${panelPrefix}-network`')));
   if(!modelPanel.includes('refreshAccountModels') || !modelPanel.trim().endsWith(',')) throw Error('Models boundary');
   C(modelPanel,`apiMode ? null : ${modelPanel}`);
-  // The general Settings footer reuses the complete tabbed editor rather than a
-  // second mode-blind subscription editor. No credential calls until expanded.
-  C('}, OpenAICodexModelsCard));',`}, function ConnectFooter(props) {
-      const [open,setOpen] = react.useState(false);
-      const [visited,setVisited] = react.useState(false);
-      const editor = react.useRef(null);
-      return react.createElement('section',{style:cardStyle},
-        react.createElement('button',{type:'button',style:buttonStyle,'aria-expanded':open,onClick:()=>{
-          if (open) { const password=editor.current?.querySelector('input[type="password"]'); if (password) password.value=''; }
-          setVisited(true);setOpen(!open);
-        }},props.t('modelsProviderName')+' · '+props.t('edit')),
-        visited && react.createElement('div',{ref:editor,hidden:!open},react.createElement(OpenAICodexPluginCard,{...props,collapsed:!open})));
-    }));`);
+  // Keep Connect's own Models tab, not a second editor on DSH's Models page.
+  // Remove both the original card and its registration from the pinned input.
+  const card = client.indexOf('\t\t//#region src/client/OpenAICodexModelsCard.tsx');
+  const cardEnd = client.indexOf('\t\t//#endregion\n',card);
+  if (card < 0 || cardEnd < 0) throw Error('Missing Models footer component');
+  C(client.slice(card,cardEnd+'\t\t//#endregion\n'.length),'');
+  C(`			ctx.slots.inject("settings.models.footer", () => ctx.slots.register({
+				name: "settings.models.footer",
+				id: "dsh-codex-connect-roy-account",
+				order: 100,
+				inject: () => ({
+					t,
+					account,
+					configScope
+				})
+			}, OpenAICodexModelsCard));
+`, '');
   C('accountModelsCheck: "获取最新账号模型",','accountModelsCheck: "获取模型",');
   for (const check of ['current.model.toLowerCase().startsWith("gpt-")','current.model.startsWith("gpt-")']) {
     C(check+';',check+` && !state.groups?.some(group => group.id==='openai-codex' && group.models.some(m=>m.id.startsWith('api.')));`);

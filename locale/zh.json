@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "DSH-Codex Connect",
-    "description": "启用 UI Enhancement 时，从「设置 → 插件设置 → DSH-Codex Connect」进入；独立使用时，从「设置 → DSH-Codex Connect」进入。在「账号与额度」切换 ChatGPT 订阅或 OpenAI API，然后在「模型」中获取并保存所需模型。API 单独计费，切换不会退出登录。两种连接仅提供当前模型和 Responses 接口共同支持的推理档位，最高为 Max，不提供 Ultra 或 Persistent。若旧会话仍显示不支持的档位，请在该会话的输入框旁重新选择可用的推理强度。保存密钥不会更改默认模型。"
+    "description": "启用 UI Enhancement 时，从「设置 → 插件设置 → DSH-Codex Connect」进入；独立使用时，从「设置 → DSH-Codex Connect」进入。在「账号与额度」切换 ChatGPT 订阅或 OpenAI API，然后在 Connect 内的「模型」选项卡获取并保存所需模型。API 单独计费，切换不会退出登录。两种连接仅提供当前模型和 Responses 接口共同支持的推理档位，最高为 Max，不提供 Ultra 或 Persistent。若旧会话仍显示不支持的档位，请在该会话的输入框旁重新选择可用的推理强度。保存密钥不会更改默认模型。"
   }
 }

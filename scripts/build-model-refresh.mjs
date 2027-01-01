@@ -8,6 +8,14 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 let host = await readFile(resolve(root, 'baseline/index.roy10.js'), 'utf8');
 let client = await readFile(resolve(root, 'baseline/client.roy10.js'), 'utf8');
 const manifest = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
+// The shared GitHub updater is inlined into the generated client factory on
+// every rebuild. github-updater.js remains the single editable source.
+const updaterSource = await readFile(resolve(root, 'github-updater.js'), 'utf8');
+const updaterExport = /\n?export \{ createGithubUpdaterToolkit \};\s*$/;
+if (!updaterSource.includes('function createGithubUpdaterToolkit(React)') || !updaterExport.test(updaterSource)) {
+	throw new Error('Unexpected github-updater.js module shape');
+}
+const updaterFactory = updaterSource.replace(updaterExport, '\n').trimEnd() + '\n';
 function patch(which, old, next) {
   const text = which === 'host' ? host : client;
   if (text.split(old).length !== 2) throw new Error(`Expected exactly one ${which} baseline match: ${old.slice(0, 100)}`);
@@ -580,7 +588,9 @@ function selectOpenAICodexSearchRoute(web, provider) {
 	host = host.replace(profilePattern, (match, head, gap, pixel, gap2, legacy) => `${head}${gap}requestImageBudgetCount: 20,\n${gap}maxImageBytes: OPENAI_CODEX_REQUEST_IMAGE_MAX_BYTES,\n${gap}maxRequestImages: 50,\n${gap}imageOffloadCountQuantum: 10,\n${gap}${pixel}${gap2}${legacy}`);
 }
 
-// The shared Settings/Plugins section is the sole Connect editor.
+// The Plugins page is the sole Connect editor. The shared namespace gate stays
+// in place; both the bundle page and the llm-openai-codex row page render the
+// existing embedded OpenAICodexPluginCard. No settings.section is registered.
 {
 	const settingsStartMarker = 'ctx.effect(() => ctx.configForms.whileServed([OPENAI_CODEX_SETTINGS_NAMESPACE], () => {';
 	const settingsStart = client.indexOf(settingsStartMarker);
@@ -591,35 +601,86 @@ function selectOpenAICodexSearchRoute(web, provider) {
 	if (settingsEnd < 0) throw new Error('Missing settings page registration end');
 	const settingsLineEnd = client.indexOf('\n', settingsEnd);
 	const settingsReplacement = [
+		'\t\t\t/** Plugins page configuration for the bundle and its llm-openai-codex row. */',
+		'\t\t\tfunction ConnectSettingsPage({ view = "page", t, configScope, account }) {',
+		'\t\t\t\tif (view === "summary") return t("settingsSummary");',
+		'\t\t\t\treturn react.createElement(OpenAICodexPluginCard, { t, configScope, account, embedded: true });',
+		'\t\t\t}',
 		'\t\t\tctx.effect(() => ctx.configForms.whileServed([OPENAI_CODEX_SETTINGS_NAMESPACE], () => {',
-		'\t\t\t\t// DSH 0.4 renders plugin settings through the shared Settings/Plugins section factory.',
-		'\t\t\t\treturn ctx.slots.inject("settings.section", () => {',
-		'\t\t\t\t\tif (ctx.slots.snapshot("factory:settings.section.view").length === 0) return [];',
-		'\t\t\t\t\treturn ctx.slots.register({',
-		'\t\t\t\t\t\tname: "settings.section",',
-		'\t\t\t\t\t\tid: "dsh-codex-connect-roy",',
-		'\t\t\t\t\t\torder: 40,',
-		'\t\t\t\t\t\tlocale: namespace,',
-		'\t\t\t\t\t\tlabel: () => t("title"),',
-		'\t\t\t\t\t\tinject: () => ({',
-		'\t\t\t\t\t\t\tt,',
-		'\t\t\t\t\t\t\tconfigScope,',
-		'\t\t\t\t\t\t\taccount,',
-		'\t\t\t\t\t\t\tembedded: false',
-		'\t\t\t\t\t\t})',
-		'\t\t\t\t\t}, OpenAICodexPluginCard);',
-		'\t\t\t\t});',
-		'\t\t\t}), "dsh-codex-connect-roy: settings page while served");'
+		'\t\t\t\tconst injectConnectSettings = () => ({ t, configScope, account });',
+		'\t\t\t\tconst disposeBundle = ctx.slots.inject("plugins.bundle.config", () => ctx.slots.register({',
+		'\t\t\t\t\tname: "plugins.bundle.config",',
+		'\t\t\t\t\tkey: "dsh-codex-connect",',
+		'\t\t\t\t\tlocale: namespace,',
+		'\t\t\t\t\tinject: injectConnectSettings',
+		'\t\t\t\t}, ConnectSettingsPage));',
+		'\t\t\t\tconst disposeRow = ctx.slots.inject("plugins.row.config", () => ctx.slots.register({',
+		'\t\t\t\t\tname: "plugins.row.config",',
+		'\t\t\t\t\tkey: "dsh-codex-connect#llm-openai-codex",',
+		'\t\t\t\t\tlocale: namespace,',
+		'\t\t\t\t\tinject: injectConnectSettings',
+		'\t\t\t\t}, ConnectSettingsPage));',
+		'\t\t\t\treturn () => {',
+		'\t\t\t\t\tdisposeBundle();',
+		'\t\t\t\t\tdisposeRow();',
+		'\t\t\t\t};',
+		'\t\t\t}), "dsh-codex-connect: settings pages while served");'
 	].join('\n');
 	client = client.slice(0, settingsLineStart) + settingsReplacement + client.slice(settingsLineEnd);
 }
 
+// The summary view is used only as a fallback where the Plugins page has no
+// package description. Add the short bilingual copy next to the existing card.
+patch('client', '\t\t\tsettingsSaveFailed: "The settings could not be saved. Your unsaved changes are still available; retry or discard them."\n\t\t};', '\t\t\tsettingsSaveFailed: "The settings could not be saved. Your unsaved changes are still available; retry or discard them.",\n\t\t\tsettingsSummary: "Manage the ChatGPT account, OpenAI API key, models, network and optional capabilities for DSH-Codex Connect."\n\t\t};');
+patch('client', '\t\t\tsettingsSaveFailed: "无法保存设置。未保存的修改仍然保留，可以重试或放弃。"\n\t\t};', '\t\t\tsettingsSaveFailed: "无法保存设置。未保存的修改仍然保留，可以重试或放弃。",\n\t\t\tsettingsSummary: "管理 DSH-Codex Connect 的 ChatGPT 账户、OpenAI API 密钥、模型、网络和可选功能。"\n\t\t};');
+
+// 0.3.0 package rename. The generated bundles carry only identity labels
+// (loader id, client name, CLI/doctor identity, user agent, log and effect
+// labels). The persisted credential/mode record prefixes are intentionally
+// defined in lib/openai-api.js and lib/connect-mode.js, not here. Guard that
+// before changing every old package name, then keep those modules untouched.
+const persistentIdentity = /roy-openai-api|connection-mode/;
+if (persistentIdentity.test(host) || persistentIdentity.test(client)) throw new Error('Persistent credential/mode keys must not be renamed in generated bundle code');
+host = host.replaceAll('dsh-codex-connect-roy', 'dsh-codex-connect');
+client = client.replaceAll('dsh-codex-connect-roy', 'dsh-codex-connect');
+
+// Inline the shared updater helper into the client factory (minus its module
+// export line) and install it at the top of apply(). The legacy repository
+// name stays in the accepted repo list so existing pinned installs can update.
+{
+	const factoryHead = 'let react_jsx_runtime = require("react/jsx-runtime");\n';
+	const factoryIndex = client.indexOf(factoryHead);
+	if (factoryIndex < 0 || client.indexOf(factoryHead, factoryIndex + 1) >= 0) throw new Error('Missing client factory head');
+	client = client.slice(0, factoryIndex + factoryHead.length)
+		+ '\t\t//#region github-updater.js (inlined shared helper; source of truth: github-updater.js)\n'
+		+ updaterFactory
+		+ '\t\t//#endregion\n'
+		+ client.slice(factoryIndex + factoryHead.length);
+	const applyHead = '\t\tfunction apply(ctx) {\n\t\t\tconst namespace = "settings.openai-codex";';
+	const applyIndex = client.indexOf(applyHead);
+	if (applyIndex < 0 || client.indexOf(applyHead, applyIndex + 1) >= 0) throw new Error('Missing client apply head');
+	const updaterCall = [
+		'\t\tfunction apply(ctx) {',
+		'\t\t\ttry {',
+		"\t\t\t\tcreateGithubUpdaterToolkit(react).installGithubUpdater(ctx, react, { packageName: 'dsh-codex-connect', repo: 'dsh-codex-connect', repos: ['dsh-codex-connect-roy'] });",
+		'\t\t\t} catch (error) {',
+		'\t\t\t\tctx.logger?.warn?.("dsh-codex-connect: update controls unavailable", error);',
+		'\t\t\t}',
+		'\t\t\tconst namespace = "settings.openai-codex";'
+	].join('\n');
+	client = client.slice(0, applyIndex) + updaterCall + client.slice(applyIndex + applyHead.length);
+}
+
 await writeFile(resolve(root, 'lib/index.js'), host);
 await writeFile(resolve(root, 'lib/client.js'), client);
-// lib/bin.js is a packaged companion built outside this reconstruction. Keep its
-// reported version pinned to package.json so releases stay deterministic.
+// lib/bin.js is a packaged companion built outside this reconstruction. Keep
+// its reported version pinned to package.json and its visible CLI identity in
+// step with the renamed package so releases stay deterministic.
 const binPath = resolve(root, 'lib/bin.js');
 let bin = await readFile(binPath, 'utf8');
+if (persistentIdentity.test(bin)) throw new Error('Persistent credential/mode keys must not appear in lib/bin.js');
+bin = bin.replaceAll('dsh-codex-connect-roy', 'dsh-codex-connect');
+bin = bin.replaceAll('DSH-Codex connect', 'DSH-Codex Connect');
 if (!/const SUPPORTED_DSH_PLUGIN_API_VERSIONS = \[[\s\S]*?\];/.test(bin)) throw new Error('Missing compatibility versions in lib/bin.js');
 bin = bin.replace(/const SUPPORTED_DSH_PLUGIN_API_VERSIONS = \[[\s\S]*?\];/, 'const SUPPORTED_DSH_PLUGIN_API_VERSIONS = ["0.4.0-rc.1"];');
 bin = bin.replace('Use DSH plugin API 0.1.7-rc.1 or 0.1.7-rc.2 with pi-ai 0.85.1', 'Use DSH plugin API 0.4.0-rc.1 with pi-ai 0.85.1');

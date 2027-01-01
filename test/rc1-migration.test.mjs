@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { Readable } from 'node:stream';
-import { createApiHandler, API_PATH } from '../lib/openai-api.js';
+import { createApiHandler, API_PATH, API_RECORD } from '../lib/openai-api.js';
+import { MODE_RECORD } from '../lib/connect-mode.js';
 import { isResponseEffort, effortError } from '../lib/account-efforts.js';
 
 const read = file => readFile(new URL('../' + file, import.meta.url), 'utf8');
@@ -20,7 +21,20 @@ function region(text, name) {
 }
 
 test('manifest, compatibility data and declarations target DSH 0.4.0-rc.1', async () => {
-  assert.equal(pkg.version, '0.2.1-roy.21');
+  assert.equal(pkg.name, 'dsh-codex-connect');
+  assert.equal(pkg.displayName, 'DSH-Codex Connect');
+  assert.equal(pkg.version, '0.3.0');
+  assert.equal(pkg.author, 'shuoli-roy');
+  assert.deepEqual(pkg.contributors, ['Frank Song', 'Yan-Zero (original dsh-codex author)']);
+  assert.deepEqual(Object.keys(pkg.bin), ['dsh-codex-connect']);
+  assert.equal(pkg.bin['dsh-codex-connect'], 'lib/bin.js');
+  assert.ok(pkg.files.includes('github-updater.js'));
+  assert.ok(pkg.files.includes('docs/DETAIL*.md'));
+  assert.ok(pkg.files.includes('docs/licenses'));
+  assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-plugin-manager'));
+  const patchYml = await read('cordis.patch.yml');
+  assert.match(patchYml, /- id: llm-openai-codex\n\s+name: dsh-codex-connect\n/);
+  assert.doesNotMatch(patchYml, /dsh-codex-connect-roy/);
   assert.equal(pkg.engines.dsh, '^0.4.0-rc.1');
   for (const [name, range] of Object.entries(pkg.peerDependencies)) {
     if (name.startsWith('@deepseek-ai/dsh')) assert.equal(range, '^0.4.0-rc.1', name);
@@ -35,13 +49,49 @@ test('manifest, compatibility data and declarations target DSH 0.4.0-rc.1', asyn
   assert.deepEqual(compatibility.dshPluginApi.versions, ['0.4.0-rc.1']);
   assert.match(host, /const SUPPORTED_DSH_PLUGIN_API_VERSION = "0\.4\.0-rc\.1";/);
   assert.ok(host.includes(`const CODEX_CONNECT_VERSION = "${pkg.version}";`));
+  assert.match(host, /const OPENAI_CODEX_PLUGIN_USER_AGENT = "dsh-codex-connect";/);
+  assert.match(host, /package: "dsh-codex-connect",/);
+  assert.doesNotMatch(host, /dsh-codex-connect-roy/);
   const bin = await read('lib/bin.js');
   assert.ok(bin.includes(`const CODEX_CONNECT_VERSION = "${pkg.version}";`));
   assert.match(bin, /const SUPPORTED_DSH_PLUGIN_API_VERSIONS = \["0\.4\.0-rc\.1"\];/);
+  assert.match(bin, /Usage: dsh-codex-connect </);
+  assert.match(bin, /OPENAI_CODEX_PLUGIN_USER_AGENT = "dsh-codex-connect";/);
+  assert.doesNotMatch(bin, /dsh-codex-connect-roy/);
+  assert.doesNotMatch(bin, /DSH-Codex connect/);
   const dts = await read('lib/index.d.ts');
   assert.match(dts, /declare module '@deepseek-ai\/dsh-llm\/types' \{/);
   assert.doesNotMatch(dts, /declare module '@deepseek-ai\/dsh-llm' \{/);
+  assert.match(dts, /package: 'dsh-codex-connect';/);
   assert.ok((await read('README.md')).startsWith(`# DSH-Codex Connect — ${pkg.version}`));
+});
+
+test('package identity rename leaves all persisted credential and connection-mode keys untouched', async () => {
+  assert.equal(API_RECORD, 'dsh-codex-connect-roy/roy-openai-api');
+  assert.equal(MODE_RECORD, 'dsh-codex-connect-roy/connection-mode');
+  const apiSource = await read('lib/openai-api.js');
+  const modeSource = await read('lib/connect-mode.js');
+  assert.match(apiSource, /export const API_PROVIDER = 'roy-openai-api';/);
+  assert.match(apiSource, /export const API_RECORD = 'dsh-codex-connect-roy\/' \+ API_PROVIDER;/);
+  assert.match(modeSource, /export const MODE_RECORD = 'dsh-codex-connect-roy\/connection-mode';/);
+  // Generated bundles never own these keys, so the package-identity rename
+  // cannot rewrite them. The only old-name token allowed in the generated
+  // client is the accepted legacy GitHub repository name for the updater.
+  assert.doesNotMatch(host, /roy-openai-api|connection-mode/);
+  assert.doesNotMatch(client, /roy-openai-api|connection-mode/);
+  assert.doesNotMatch(await read('lib/bin.js'), /roy-openai-api|connection-mode/);
+  assert.equal((client.match(/dsh-codex-connect-roy/g) ?? []).length, 1);
+  assert.match(client, /repos: \['dsh-codex-connect-roy'\]/);
+});
+
+test('generated client inlines github-updater.js and calls it at the top of apply()', async () => {
+  const helper = await read('github-updater.js');
+  const inlined = helper.replace(/\n?export \{ createGithubUpdaterToolkit \};\s*$/, '\n').trimEnd();
+  assert.ok(inlined.includes('function createGithubUpdaterToolkit(React)'));
+  assert.ok(client.includes(inlined), 'inline helper must equal github-updater.js minus its export line');
+  assert.ok(!client.includes('export { createGithubUpdaterToolkit };'));
+  assert.match(client, /createGithubUpdaterToolkit\(react\)\.installGithubUpdater\(ctx, react, \{ packageName: 'dsh-codex-connect', repo: 'dsh-codex-connect', repos: \['dsh-codex-connect-roy'\] \}\);/);
+  assert.match(client, /function apply\(ctx\) \{\n\t\t\ttry \{\n\t\t\t\tcreateGithubUpdaterToolkit\(react\)/);
 });
 
 test('Reserve fallback uses agent/request-finish, gates on failure/config/mode and retries the same turn once', async () => {
@@ -121,7 +171,7 @@ test('Reserve fallback uses agent/request-finish, gates on failure/config/mode a
 
 // Exercise apply() of the generated browser bundle with a recording slot
 // registry. The UI itself is covered by the React/jsdom suites.
-test('Connect registers only the plugin editor, never an editor on the global Models page', () => {
+test('Connect registers its editor on the Plugins page and keeps the updater optional', () => {
   let loaded;
   const sandbox = {
     window: { __ModuleLoader__: { load(definition) { loaded = definition; } } },
@@ -130,10 +180,10 @@ test('Connect registers only the plugin editor, never an editor on the global Mo
     crypto: globalThis.crypto, Response, Headers, Request,
   };
   vm.runInNewContext(client, sandbox);
-  assert.equal(loaded?.id, 'dsh-codex-connect-roy');
+  assert.equal(loaded?.id, 'dsh-codex-connect');
   const react = new Proxy({}, {
     get(_target, property) {
-      if (property === 'createElement') return () => null;
+      if (property === 'createElement') return (type, props) => ({ type, props });
       if (property === 'useState') return value => [value, () => {}];
       if (property === 'useRef') return value => ({ current: value });
       if (property === 'useCallback') return fn => fn;
@@ -151,58 +201,98 @@ test('Connect registers only the plugin editor, never an editor on the global Mo
     if (name === '@deepseek-ai/dsh-client-ui-primitives') return new Proxy({}, { get: () => () => null });
     throw new Error(`unexpected client require: ${name}`);
   });
+  assert.equal(exports.name, 'dsh-codex-connect-client');
   assert.deepEqual(Array.from(exports.inject), ['slots', 'locale', 'connection', 'remote', 'remote.session', 'configForms', 'sessions']);
 
-  const applied = (hasSectionFactory = true) => {
+  const applied = ({ failUpdater = false } = {}) => {
     const registrations = [];
     const injected = [];
     const cleanups = [];
     const slots = {
       register(definition, component) { registrations.push({ definition, component }); return () => {}; },
       inject(name, callback) { injected.push(name); const dispose = callback(); if (typeof dispose === 'function') cleanups.push(dispose); return () => {}; },
-      snapshot(name) { return name === 'factory:settings.section.view' && hasSectionFactory ? [{}] : []; },
     };
     const form = { getSnapshot: () => ({ status: 'loading' }), subscribe: () => () => {}, mutate: async () => true };
     const mirror = { getSnapshot: () => ({ status: 'loading', view: undefined, error: null }), subscribe: () => () => {} };
+    const locale = { register() { return () => {}; }, bind() { return key => key; } };
+    const remote = { pluginManager: { listBundles: async () => ({ ok: true, value: [] }) } };
+    const effect = fn => { const dispose = fn(); if (typeof dispose === 'function') cleanups.push(dispose); return dispose; };
     const ctx = {
-      effect(fn) { const dispose = fn(); if (typeof dispose === 'function') cleanups.push(dispose); },
-      locale: { register() { return () => {}; }, bind() { return key => key; } },
-      slots,
+      effect, locale, slots,
       configForms: {
         get: () => form, describe: () => mirror,
-        whileServed(namespaces, callback) { const dispose = callback(new Set(namespaces)); if (typeof dispose === 'function') cleanups.push(dispose); return () => {}; },
+        whileServed(namespaces, callback) { const dispose = callback(new Set(namespaces)); return () => { if (typeof dispose === 'function') dispose(); }; },
       },
-      sessions: {}, connection: {}, remote: {},
-      inject(_deps, callback) { callback({ slots, modelDirectories: { directoryFor: () => ({ store: {} }) } }); },
+      sessions: {}, connection: {}, remote,
+      inject(deps, callback) {
+        if (deps.includes('remote:pluginManager')) {
+          if (failUpdater) throw new Error('plugin manager services unavailable');
+          callback({ slots, locale, remote, effect });
+          return () => {};
+        }
+        callback({ slots, modelDirectories: { directoryFor: () => ({ store: {} }) } });
+      },
     };
     exports.apply(ctx);
     return { registrations, injected, cleanups };
   };
 
-  const first = applied(true);
+  const first = applied();
   const names = first.registrations.map(entry => entry.definition.name);
-  assert.deepEqual(names.filter(name => name.startsWith('settings.')), ['settings.section']);
-  assert.doesNotMatch(client, /settings\.models\.footer|dsh-codex-connect-roy-account|ConnectFooter|OpenAICodexModelsCard/);
-  assert.equal(first.injected.filter(name => name === 'settings.section').length, 1);
-  const section = first.registrations.find(entry => entry.definition.name === 'settings.section').definition;
-  assert.equal(section.id, 'dsh-codex-connect-roy');
-  assert.equal(section.order, 40);
-  assert.equal(section.label(), 'title');
-  const sectionProps = section.inject();
-  assert.equal(sectionProps.embedded, false);
-  assert.equal(typeof sectionProps.t, 'function');
-  assert.ok(sectionProps.configScope);
-  assert.ok(sectionProps.account);
-  assert.equal(first.registrations.find(entry => entry.definition.name === 'settings.section').component.name, 'OpenAICodexPluginCard');
-  assert.deepEqual(first.injected, ['settings.section', 'tool.call.toolview', 'conversation.chat.turnTail', 'conversation.input.right', 'conversation.input.right']);
+  assert.ok(!names.some(name => name.startsWith('settings.')), 'no Settings slot may be registered');
+  assert.deepEqual(names, [
+    'plugins.detail.actions', 'plugins.bundle.settings',
+    'plugins.bundle.config', 'plugins.row.config',
+    'tool.call.toolview', 'conversation.chat.turnTail',
+    'conversation.input.right', 'conversation.input.right',
+  ]);
+  assert.deepEqual(first.injected, names);
+  assert.doesNotMatch(client, /settings\.section|settings\.models\.footer|dsh-codex-connect-roy-account|ConnectFooter|OpenAICodexModelsCard/);
+
+  // The shared updater registers its own detail action and settings panel,
+  // keyed to the current package so another bundle's page never shows them.
+  const action = first.registrations.find(entry => entry.definition.name === 'plugins.detail.actions');
+  const panel = first.registrations.find(entry => entry.definition.name === 'plugins.bundle.settings');
+  assert.equal(action.definition.id, 'dsh-codex-connect-github-update-action');
+  assert.equal(action.definition.order, 35);
+  assert.equal(panel.definition.id, 'dsh-codex-connect-github-update-panel');
+  assert.equal(panel.definition.order, 5);
+
+  const bundleEntry = first.registrations.find(entry => entry.definition.name === 'plugins.bundle.config');
+  const rowEntry = first.registrations.find(entry => entry.definition.name === 'plugins.row.config');
+  assert.equal(bundleEntry.definition.key, 'dsh-codex-connect');
+  assert.equal(rowEntry.definition.key, 'dsh-codex-connect#llm-openai-codex');
+  assert.equal(bundleEntry.definition.locale, 'settings.openai-codex');
+  assert.equal(rowEntry.definition.locale, 'settings.openai-codex');
+  assert.equal(bundleEntry.component, rowEntry.component);
+  assert.equal(bundleEntry.component.name, 'ConnectSettingsPage');
+  const settingsProps = bundleEntry.definition.inject();
+  assert.deepEqual(Object.keys(settingsProps).sort(), ['account', 'configScope', 't']);
+  assert.equal(typeof settingsProps.t, 'function');
+  assert.ok(settingsProps.configScope);
+  assert.ok(settingsProps.account);
+  assert.equal(bundleEntry.component({ view: 'summary', ...settingsProps }), 'settingsSummary');
+  for (const view of ['page', undefined]) {
+    const element = bundleEntry.component({ ...(view === undefined ? {} : { view }), ...settingsProps });
+    assert.equal(element.type.name, 'OpenAICodexPluginCard');
+    assert.equal(element.props.embedded, true);
+    assert.equal(element.props.t, settingsProps.t);
+    assert.equal(element.props.configScope, settingsProps.configScope);
+    assert.equal(element.props.account, settingsProps.account);
+  }
+  assert.equal(first.registrations.find(entry => entry.definition.name === 'conversation.chat.turnTail').definition.id, 'dsh-codex-connect-generated-images');
+  assert.equal(first.registrations.find(entry => entry.definition.name === 'tool.call.toolview').definition.key, 'codex_connect_image_generate');
   assert.deepEqual(first.registrations.filter(entry => entry.definition.name === 'conversation.input.right').map(entry => entry.definition.id),
     ['openai-codex-fast-mode', 'openai-codex-quota']);
 
-  // Without the shared section factory the registration stays dormant rather
-  // than registering against a slot declared by another surface.
-  const absent = applied(false);
-  assert.ok(!absent.registrations.some(entry => entry.definition.name.startsWith('settings.')));
-  assert.ok(!absent.injected.includes('settings.models.footer'));
+  // An unavailable updater service must not block the provider or its editor.
+  const degraded = applied({ failUpdater: true });
+  const degradedNames = degraded.registrations.map(entry => entry.definition.name);
+  assert.ok(!degradedNames.includes('plugins.detail.actions'));
+  assert.ok(!degradedNames.includes('plugins.bundle.settings'));
+  assert.ok(degradedNames.includes('plugins.bundle.config'));
+  assert.ok(degradedNames.includes('plugins.row.config'));
+  assert.ok(degradedNames.includes('tool.call.toolview'));
 });
 
 test('search route selection supports the rc.1 volatile config and preserves later committed choices', () => {

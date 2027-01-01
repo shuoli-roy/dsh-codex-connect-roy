@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "DSH-Codex Connect",
-    "description": "With UI Enhancement, open Settings → Plugin settings → DSH-Codex Connect. Standalone, open Settings → DSH-Codex Connect. Switch between ChatGPT subscription and OpenAI API in Account & quota. In Connect's Models tab, choose Fetch models for the active connection. Save your selection explicitly. Both modes offer model-specific Responses reasoning levels through Max, never Ultra or Persistent. For a saved unsupported choice, reselect an effort in the same conversation. API usage is billed separately. Switching keeps both logins. Saving a key does not change the default model."
+    "description": "Open Plugins in the left sidebar, select DSH-Codex Connect and open its Settings page to manage the connection. Switch between ChatGPT subscription and OpenAI API, review account and quota, fetch and save models in the Models tab, and choose model-specific reasoning effort in the conversation. Both modes offer only supported reasoning levels up to Max, never Ultra or Persistent. API usage is billed separately; keys are stored in local DSH credential records, and saving a key does not change the default model. Existing login data and model selections are preserved. The plugin page offers Check again and an Update to vX button when this copy was installed from Git pinned to a full 40-character commit; tgz or Release copies show a manual-update hint and must be updated from Releases.",
+    "detail": "docs/DETAIL.md"
   }
 }

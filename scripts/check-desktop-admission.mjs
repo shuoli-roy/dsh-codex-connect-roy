@@ -1,4 +1,4 @@
-/** Offline scope/admission regression. Mount real rc.1 Connection and Desktop
+/** Offline scope/admission regression. Mount the installed rc.1/rc.2 Connection and Desktop
  * in an isolated context. No listener, credential file, browser or provider. */
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
@@ -88,5 +88,5 @@ try {
   const api=await call(API_PATH,desktop,{action:'mode',revision:initial.value.revision,mode:'api'});
   assert.equal(api.value.mode,'api');
   assert.equal((await call(API_PATH,desktop,{action:'mode',revision:api.value.revision,mode:'account'})).value.mode,'account');
-  console.log('PASS rc.1 Desktop owner: account/status, model roster and catalog, Fast Mode, account → API → account. 15 protected handlers deny missing and noninteractive credentials; 1 public bundled catalog.');
+console.log('PASS Desktop owner (rc.1/rc.2): account/status, model roster and catalog, Fast Mode, account → API → account. 15 protected handlers deny missing and noninteractive credentials; 1 public bundled catalog.');
 } finally {await app.fiber.dispose();}

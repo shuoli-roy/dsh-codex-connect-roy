@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DSH-Codex Connect",
+    "description": "Öffne links in der Seitenleiste Plugins, wähle DSH-Codex Connect und öffne die Settings-Seite, um die Verbindung zu verwalten. Wechsle zwischen ChatGPT-Abo und OpenAI API, prüfe Konto und Kontingent, rufe im Models-Tab Modelle ab und speichere sie, und wähle im Gespräch den modellspezifischen Effort. Beide Modi bieten nur unterstützte Effort-Stufen bis Max, niemals Ultra oder Persistent. Die API-Nutzung wird separat abgerechnet; Schlüssel werden in lokalen DSH-Zugangsdatenrecords gespeichert, und das Speichern eines Schlüssels ändert nicht das Standardmodell. Vorhandene Anmeldedaten und Modellauswahlen bleiben erhalten. Die Plugin-Seite bietet „Erneut prüfen“ und bei einer Installation aus Git mit einem vollständigen 40-stelligen Commit die Schaltfläche „Auf vX aktualisieren“; tgz- oder Release-Kopien zeigen einen Hinweis auf manuelle Aktualisierung und müssen über Releases aktualisiert werden.",
+    "detail": "docs/DETAIL.de.md"
+  }
+}

@@ -71,6 +71,7 @@ test('latest release resolution is uncached, bounded, no auth, and fails closed'
     assert.equal(url, discovery.CODEX_LATEST_RELEASE_URL);
     assert.equal(new Headers(init.headers).has('authorization'), false);
     assert.equal(new Headers(init.headers).has('chatgpt-account-id'), false);
+    assert.equal(new Headers(init.headers).get('user-agent'), 'dsh-codex-connect');
     assert.equal(init.redirect, 'error');
     return Response.json({ name: '@openai/codex', version: `0.${++calls}.0` });
   };
@@ -200,7 +201,7 @@ test('changed accounts and mismatched captured auth never contaminate cache', as
 
 test('real bounded backend fetch constructs latest-version URL and preserves honest identity', async () => {
   const api = evaluate(region(host, 'src/model-roster.ts') + region(host, 'src/model-roster-routes.ts'), ['readAccountModelsPayload'], {
-    prepareOpenAICodexBackendHeaders: headers => ({ headers: new Headers({ ...headers, originator: 'dsh-codex-connect-roy', 'user-agent': 'dsh-codex-connect-roy' }) }),
+    prepareOpenAICodexBackendHeaders: headers => ({ headers: new Headers({ ...headers, originator: 'dsh-codex-connect', 'user-agent': 'dsh-codex-connect' }) }),
     readOpenAICodexBoundedBody: async response => new Uint8Array(await response.arrayBuffer()),
     OpenAICodexRequestAuthError: class extends Error { constructor(code) { super(code); this.code = code; } },
   });
@@ -213,7 +214,7 @@ test('real bounded backend fetch constructs latest-version URL and preserves hon
       assert.equal(new URL(url).origin, 'https://chatgpt.com');
       assert.equal(init.redirect, 'error');
       assert.equal(init.headers.get('authorization'), 'Bearer MOCK_ONLY');
-      assert.equal(init.headers.get('originator'), 'dsh-codex-connect-roy');
+      assert.equal(init.headers.get('originator'), 'dsh-codex-connect');
       return Response.json({ models: descriptors() });
     } });
   } };

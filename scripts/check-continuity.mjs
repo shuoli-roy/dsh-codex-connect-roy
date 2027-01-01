@@ -1,5 +1,6 @@
 /** Offline Desktop integration. ELECTRON_RUN_AS_NODE=1, DSH_INSTALL_DIR and
- * CONNECT_TEST_PI_DIR point at the installed DSH 0.4.0-rc.1 and pi-ai 0.85.1.
+ * CONNECT_TEST_PI_DIR point at an installed DSH 0.4.0-rc.1 or 0.4.0-rc.2 host
+ * and pi-ai 0.85.1.
  * Optionally set CONNECT_TEST_ROY17_DIR to the pristine roy.17 bundle for A/B.
  * Synthetic records, messages and intercepted SSE only; no profile or Host.
  */
@@ -18,7 +19,8 @@ const root = resolve(process.env.DSH_INSTALL_DIR,'..');
 const pi = process.env.CONNECT_TEST_PI_DIR;
 const load = (dir,path) => import(pathToFileURL(join(dir,path)).href);
 const read = (dir,path) => readFileSync(join(dir,path),'utf8');
-assert.equal(JSON.parse(read(root,'dsh-llm-pi-ai/package.json')).version,'0.4.0-rc.1');
+const dshVersion = JSON.parse(read(root,'dsh-llm-pi-ai/package.json')).version;
+assert.ok(['0.4.0-rc.1','0.4.0-rc.2'].includes(dshVersion), `Unsupported DSH host ${dshVersion}`);
 assert.equal(JSON.parse(read(pi,'package.json')).version,'0.85.1');
 const { PiAiAdapter } = await load(root,'dsh-llm-pi-ai/lib/index.js');
 const { BlockAssembler, LlmError, ReasoningEffortId, resolveRetryPolicy, projectToolUpdates } = await load(root,'dsh-llm/lib/index.js');
@@ -198,7 +200,7 @@ async function verify(dir,baseline) {
   await run(id,[prompt,checkpoint,user('native again')]);
   assert.ok(posts.at(-1).body.input.some(i=>i.type==='compaction'&&i.encrypted_content==='opaque_only_for_chatgpt'));
   assert.equal(JSON.stringify(history),saved);
-  console.log(JSON.stringify({version,dsh:'0.4.0-rc.1',pi:'0.85.1',id,offlinePosts:posts.length,flow:'account -> API -> account',longUserBytes:Buffer.byteLength(longText),nativeCheckpoint:true,tools:true,images:true}));
+  console.log(JSON.stringify({version,dsh:dshVersion,pi:'0.85.1',id,offlinePosts:posts.length,flow:'account -> API -> account',longUserBytes:Buffer.byteLength(longText),nativeCheckpoint:true,tools:true,images:true}));
 }
 if(process.env.CONNECT_TEST_ROY17_DIR) await verify(resolve(process.env.CONNECT_TEST_ROY17_DIR),true);
 await verify(fileURLToPath(new URL('..',import.meta.url)),false);

@@ -1,11 +1,12 @@
 {
-  "name": "dsh-codex-connect-roy",
+  "name": "dsh-codex-connect",
   "displayName": "DSH-Codex Connect",
   "private": true,
   "description": "Switch between ChatGPT and OpenAI API models in one DSH-Codex Connect catalog.",
-  "version": "0.2.1-roy.21",
-  "author": "Frank Song",
+  "version": "0.3.0",
+  "author": "shuoli-roy",
   "contributors": [
+    "Frank Song",
     "Yan-Zero (original dsh-codex author)"
   ],
   "keywords": [
@@ -24,7 +25,7 @@
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
   "bin": {
-    "dsh-codex-connect-roy": "lib/bin.js"
+    "dsh-codex-connect": "lib/bin.js"
   },
   "exports": {
     ".": {
@@ -46,7 +47,10 @@
     "LICENSE",
     "README.md",
     "locale/*.json",
+    "docs/DETAIL*.md",
+    "docs/licenses",
     "icon.svg",
+    "github-updater.js",
     "scripts",
     "test",
     "baseline"
@@ -64,6 +68,7 @@
     "client": {
       "inject": [
         "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
         "@deepseek-ai/dsh-client-connection",
         "@deepseek-ai/dsh-api-session-controller",
         "@deepseek-ai/dsh-client-ui-layout",

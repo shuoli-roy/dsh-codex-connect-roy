@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "DSH-Codex Connect",
-    "description": "启用 UI Enhancement 时，从「设置 → 插件设置 → DSH-Codex Connect」进入；独立使用时，从「设置 → DSH-Codex Connect」进入。在「账号与额度」切换 ChatGPT 订阅或 OpenAI API，然后在 Connect 内的「模型」选项卡获取并保存所需模型。API 单独计费，切换不会退出登录。两种连接仅提供当前模型和 Responses 接口共同支持的推理档位，最高为 Max，不提供 Ultra 或 Persistent。若旧会话仍显示不支持的档位，请在该会话的输入框旁重新选择可用的推理强度。保存密钥不会更改默认模型。"
+    "description": "在左侧 Plugins 中选择 DSH-Codex Connect 并打开其 Settings 页管理连接。可在 ChatGPT 订阅与 OpenAI API 之间切换，查看账户与额度，在“模型”页获取并保存模型，并在会话中选择模型支持的推理档位。两种模式只提供受支持的推理档位，最高为 Max，不提供 Ultra 或 Persistent。API 单独计费；密钥保存在本地 DSH 凭据记录中，保存密钥不会更改默认模型。已有登录数据和已选模型会保留。插件页提供“重新检查”，并在插件以固定完整 40 位提交的 Git 地址安装时提供“更新到 vX”按钮；以 tgz 或 Release 下载安装的副本会显示手动更新提示，需从 Releases 下载新版。",
+    "detail": "docs/DETAIL.zh.md"
   }
 }

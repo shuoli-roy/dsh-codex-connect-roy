@@ -23,7 +23,10 @@ const host = text(new URL('../lib/index.js', import.meta.url));
 const { PiAiAdapter } = await load(join(hostRoot,'dsh-llm-pi-ai/lib/index.js'));
 const { LlmRuntime, LlmError, ReasoningEffortId, resolveRetryPolicy } = await load(join(hostRoot,'dsh-llm/lib/index.js'));
 const { Context } = createRequire(join(process.env.DSH_INSTALL_DIR,'package.json'))('@deepseek-ai/cordis');
-assert.equal(JSON.parse(readHost('dsh-llm-pi-ai','package.json')).version,'0.4.0-rc.1');
+// The declared target is 0.4.0-rc.1. Keep this offline check runnable on the
+// later 0.4.0-rc.2 desktop host the plugin's semver range also admits.
+const dshVersion = JSON.parse(readHost('dsh-llm-pi-ai','package.json')).version;
+assert.ok(['0.4.0-rc.1','0.4.0-rc.2'].includes(dshVersion), `Unsupported DSH host ${dshVersion}`);
 assert.equal(JSON.parse(text(join(pi,'package.json'))).version,'0.85.1');
 const { openaiCodexProvider } = await load(join(pi,'dist/providers/openai-codex.js'));
 const { InMemoryCredentialStore, defaultProviderAuthContext } = await load(join(pi,'dist/index.js'));
@@ -175,7 +178,7 @@ const chunks=await run(llm,'high','rejected');
 assert.equal(chunks.at(-1)?.reason?.kind,'error');
 assert.equal(attempts,before400+1,'no automatic retry after provider refusal');
 assert.equal(posted.length,attempts);
-console.log(JSON.stringify({dsh:'0.4.0-rc.1',pi:'0.85.1',catalog:levels,staleCaption:picker.effortLabel,
+console.log(JSON.stringify({dsh:dshVersion,pi:'0.85.1',catalog:levels,staleCaption:picker.effortLabel,
   pickerSelections:submitted.map(s=>s.reasoningEffort??'provider default'),blocked,postsForBlocked:0,staleRejections:4,
   wire:posted.map(p=>p.effort??'omitted'),postsFor400:attempts-before400}));
 } finally { await app.fiber.dispose(); }

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DSH-Codex Connect",
+    "description": "Abre Plugins en la barra lateral izquierda, selecciona DSH-Codex Connect y abre su página Settings para gestionar la conexión. Alterna entre la suscripción de ChatGPT y OpenAI API, revisa la cuenta y la cuota, obtén y guarda modelos en la pestaña Models y elige en la conversación el esfuerzo de razonamiento que admita el modelo. Ambos modos ofrecen solo niveles de razonamiento admitidos hasta Max, nunca Ultra ni Persistent. El uso de la API se factura por separado; las claves se guardan en registros locales de credenciales de DSH y guardar una clave no cambia el modelo predeterminado. Los datos de inicio de sesión y las selecciones de modelo existentes se conservan. La página del complemento ofrece «Volver a comprobar» y, si esta copia se instaló desde Git fijado a un commit completo de 40 caracteres, el botón «Actualizar a vX»; las copias tgz o de Release muestran un aviso de actualización manual y deben actualizarse desde Releases.",
+    "detail": "docs/DETAIL.es.md"
+  }
+}

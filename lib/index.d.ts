@@ -462,7 +462,7 @@ interface OpenAICodexDiagnosticOptions {
   compatibilityOptions?: CompatibilityDetectionOptions;
 }
 interface OpenAICodexDiagnosticReport {
-  package: 'dsh-codex-connect-roy';
+  package: 'dsh-codex-connect';
   version: string;
   node: string;
   credentialFile: {
